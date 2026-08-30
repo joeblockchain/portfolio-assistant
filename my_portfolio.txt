@@ -1,0 +1,112 @@
+========== My Portfolio / Personal Profile ==========
+
+【Section 1: Home (Job Positioning)】
+
+To become a versatile professional equipped with both business analysis and AI application capabilities, helping teams achieve improved operational efficiency and business value growth.
+- #Business Analytics #AI application
+
+【Section 2: About Me】
+
+Self-Introduction
+I am a graduate student majoring in Artificial Intelligence and Business Analytics at Lingnan University. I completed my undergraduate studies at Beijing Normal  - Hong Kong Baptist University, obtaining a Bachelor's degree in Economics from Hong Kong Baptist University. I combine analytical thinking with business acumen. I have practical experience in e-commerce operations, data analysis, and customer insights. I am passionate about converting data into actionable business strategies and constantly exploring new tools to solve practical problems.
+
+Education Background
+- 2025.09-2026.11: Lingnan University-Master of Science in Artificial Intelligence and Business Analytics.
+- 2021.09-2025.06: Beijing Normal-Hong Kong Baptist University-Bachelor of Business Administration(Applied Economics).
+
+Strengths / Areas of Specialization
+- Cross-functional collaboration between the business team and the data team.
+- Data processing and exploratory analysis.
+- E-commerce Operations and Performance Optimization.
+- Strong learning ability, strong adaptability and full of curiosity.
+
+【Section 3: Skills】
+
+Office tools:
+- Proficient in MS Office and WPS, with excellent skills in document processing and data organization.
+
+Data Analysis:
+- Python, SQL, RStudio, E-views, Stata and Excel, capable of conducting data analysis, and visualization.
+
+Language proficiency:
+- Mandarin, Hokkien (native language), English (fluent), Cantonese (understand daily conversations).
+
+AI Engineering:
+- LLM API Integration，Workflow Design，Prompt Engineering，Agent Development，RAG，Vibe Coding.
+
+Other Skills:
+- Basic proficiency in CapCut (video editing), Photoshop (image editing), Canva (graphic design).
+
+【Section 4: Projects】
+
+Project 1: AI Video (funny short video/When I Try to Tame AI)
+- Tool: Doubao AI + Seedance.
+- Final Prompt: This is a high-definition funny short video. It opens with a black screen, and the text "When I Tame AI" flashes on the screen immediately. The main content starts approximately 0.5 seconds later. Referencing the kitten in Figure 1, the kitten sits on a roller skate chair, the background is adjusted to an enclosed blank room that is half black and half white. A computer is placed in front of the kitten, the local area is illuminated by the screen glow, while the corners of the room remain relatively dark. The kitten is frantically typing on the keyboard, and says in an extremely fast tone: "Generate a video for me, a man is watching TV." This shot lasts approximately 1 second. Immediately, the scene cuts to the video generated on the computer screen: the man is holding the TV, watching it with his eyes extremely close to the screen, with exaggerated movements. The shot flashes quickly and lasts approximately 1 second. The scene cuts back to the kitten, whose fur is fully puffed up with anger. It shouts angrily in a deep, fast-paced male voice: "I told you he watches TV, I didn't tell you to do it this way!" This part lasts approximately 1 second. Then the kitten continues typing on the computer and says quickly: "Fine, after putting down the TV, he goes to drink a glass of water." This line is delivered rapidly and lasts approximately 1 second. The computer interface appears again: the man is holding a bucket about 80 cm in height with an inner diameter of 10 cm, drinking water in large gulps. The shot is very short and lasts approximately 0.5 seconds. The scene cuts back to the kitten, which laughs in rage and roars: "I told you to drink a glass! I didn't tell you to drink from a bucket!" The line is delivered quickly and angrily, and lasts approximately 1 second. While typing on the keyboard, the kitten says slowly, word by word with slight pauses between each word: "Then he starts playing video games." This part lasts approximately 2 seconds. The computer interface appears again. Referencing Figure 2, the man puts his phone on the table, the phone screen displays a game interface, and he slams the phone heavily with exaggerated movements. In the final scene, the kitten completely loses its mind. It takes out a giant hammer from behind and smashes it towards the computer while laughing, with all its fur puffed up, creating a exaggerated comedic effect. The entire video features smooth shots, compact rhythm, and exaggerated expressions and movements.
+
+Project link
+- Video: https://www.dropbox.com/scl/fi/4lvr25mfnieaolvt7bm07/When-I-Try-to-Tame-AI.mp4?rlkey=xqhhcrinq1pt7u5c4t3hqy13o&st=62ahwbj7&dl=0
+
+Project 2: AI Image (Hometown Promotional Poster/Quanzhou)
+- Tool: Jimeng AI + Seedance.
+- Final Prompt: Promotional poster for national-style cultural tourism, theme: Quanzhou – the starting point of the Maritime Silk Road in the Song and Yuan dynasties. Collage narrative layout, with a vintage, antique-style rice paper texture background in warm beige. The composition integrates Quanzhou landmarks: Kaiyuan Temple’s East and West Pagodas, Luoyang Bridge, Minnan red-brick ancient houses, Song-Yuan ancient sailing ships, Dehua white porcelain, and stone-carved Buddha statues with intangible-cultural-heritage patterned decorations. Photorealistic texture, dusk warm orange-pink tonal glow, with layered depth between old and new city skylines. Delicate gold-outlined decorative lines. Stamp, latitude/longitude coordinates, and small English text as border ornaments. Bottom title: "Maritime Silk Road Starting Point · Thriving Toward the Sea." Premium color palette, rich in details, full composition. Flat poster design, 8K, high-definition. No cartoon style, no distorted architecture, text kept clean and not cluttered.
+
+Project 3: Reinforcement Learning Game Design/Q-Learning Based Maze Navigation Game
+- Question: Use Q-learning (a type of reinforcement learning algorithm) to design and implement the game.
+- Data: The map is designed with a size of 6×6 cells, including 4 walls and 2 traps. Reaching the target cell: +10. Entering a trap cell: -10 (game over). Attempting to move outside the walls or nets: -5 (position remains unchanged). Moving to a normal empty cell: -1.
+- Approach: The Q-learning algorithm in tabular form was adopted to learn the action value function Q(s,a) in the discrete state and action space.
+- Outcome: Successfully designed a grid-based interactive maze game, in which the agents can learn on their own and successfully avoid traps to reach the destination.
+- Contribution: Independently design the game mechanism, integrate the reinforcement learning algorithm with the graphical user interface, and continuously improve it based on the problems identified during the training process.
+
+Project link
+- GitHub: https://github.com/joeblockchain/Q-Learning-Maze-Game
+
+Project 4: Machine Learning Application/Multi - Stock Price Prediction 
+- Question: Design, implement, evaluate and present an end-to-end machine learning (ML) application.
+- Data: The publicly available dataset on Kaggle, "Historical Stock Prices" (collected from Yahoo Finance / Google Finance), contains 619,040 daily records covering 505 different stocks, with a time span of approximately 5 years.
+- Approach: Two types of methods were adopted and compared: one is the traditional time series model, and the other is the panel neural network (ANN).
+- Outcome: The validation set MAE of the Panel ANN on 505 stocks was only 1.09, which was much better than the 10.94 of the best baseline model ETS. However, the direction prediction accuracy of all models was close to 50% (random level). The project delivered a strict leak-proof multi-stock time series prediction evaluation process and proved that the neural network that shares information across stocks significantly outperformed the traditional single-sequence model in terms of numerical accuracy.
+- Contribution: Responsible for the data preprocessing process, including sorting by time to ensure the correctness of the time sequence; constructing lag features to ensure that only historical information is used for prediction to strictly prevent data leakage; implementing a unified strategy for discarding or skipping missing values; and performing a standardized process for training set fitting and validation set transformation for the neural network.
+
+Project link
+- GitHub: https://github.com/WuKe29/CDS524GroupProject
+
+Project 5: Gen-AI Market Product Design, SmartBrew Cup.
+- Question: Use the Gen-AI tool to design products, including posters, videos, and UI.
+- Approach: Utilize a variety of Gen-AI tools: ChatGPT-5, Deepseek, DouBao-AI, Runway, v0.app.
+- Outcome: Successfully designed the promotional poster, promotional video and UI interaction page for the product.
+- Contribution: Independent design, independent product concept, constantly adjusting AI instructions to improve and optimize the generated results.
+
+Project link
+- Video: https://www.dropbox.com/scl/fi/i3eaqz99v9v48va4lh2t4/SmartBrew-Cup-an-intelligent-coffee-cup-sits-on-a-modern-kitchen-counter-with-warm-morning-light.-The-cup-s-digital-display-smoothly-changes-from-65-C-to-72-C.-The-camera-slowly-zooms-out-to-reveal-the-entire-kitchen-setting.-Pho.mp4?rlkey=qofxghwihicdpgzttvu22zjcy&st=o9fhjeqa&dl=0
+- UI: https://v0-smartbrew-dashboard-ui.vercel.app/
+
+Project 6: Gen-AI Company designs products, SocialWingman.
+- Question: A product developed by the AI company that helps customers improve their daily communication skills.
+- Approach: Various Gen-AI tools were used to complete it: Deepseek, Runway, ElevenLabs, v0.app.
+- Outcome: A successful application has been designed. It can analyze the other person's emotions in real time, assess the current situation, and extract key topics. Then, based on the user's selected mode, it generates suggested responses. Users can set their own scenarios. According to the scenarios set by the users, it simulates the problems they might encounter in that scenario and provides different suggestions and responses. This allows users to practice in advance to improve their social communication skills.
+- Contribution: Responsible for using the Gen-AI tool to design product UI interaction pages, videos and posters. Based on the product concept, independently design and debug the instructions.
+
+Project link
+- Video: https://www.dropbox.com/scl/fi/fpq7ehzwfv5amwfydjfs3/SocialWingman.mp4?rlkey=qzn9sorg8wmdwhg9y6ohqhix2&st=ulgdxpz9&dl=0
+- UI: https://v0-socialwingman-mobile-app.vercel.app/demo
+
+【Section 5: Resume】
+
+Resume Summary:
+Education: 
+- Master of Science in Artificial Intelligence and Business Analytics, Lingnan University, 2025-2026.
+- Bachelor of Business Administration(Applied Economics), 2021-2025.
+
+Core Skills: 
+- LLM API Integration，Workflow Design，Prompt Engineering，Agent Development，RAG，Vibe Coding.
+
+Key Experience: 
+- 4 internship experiences across cross-border e-commerce, TikTok operations, banking sectors, and finance sssistant.
+- For detailed internship descriptions, please refer to my full resume (link provided below)
+
+For the full resume, please click the link below:
+- Resume: https://drive.google.com/file/d/1xKzgN5JvDWELsWwTRG2gzFR3jGFMd658/view?usp=sharing
+
+【Section 6: Contact】
+Feel free to reach out to me via email
+- Email: jingkunzhuang@ln.hk
