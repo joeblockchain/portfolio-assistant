@@ -1,0 +1,15 @@
+# Web framework
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29
+
+# Vector database - local embedded mode (no server / Docker required)
+qdrant-client>=1.9
+
+# Local embedding model (default EMBEDDING_BACKEND=local)
+sentence-transformers>=2.7
+
+# DeepSeek API (OpenAI-compatible client, used for answer generation)
+openai>=1.30
+
+# Environment variable loading
+python-dotenv>=1.0
