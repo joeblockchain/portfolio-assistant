@@ -5,8 +5,8 @@ uvicorn[standard]>=0.29
 # Vector database - local embedded mode (no server / Docker required)
 qdrant-client>=1.9
 
-# Local embedding model (default EMBEDDING_BACKEND=local)
-sentence-transformers>=2.7
+# Lightweight local embedding (replaces sentence-transformers + torch)
+fastembed>=0.3.0
 
 # DeepSeek API (OpenAI-compatible client, used for answer generation)
 openai>=1.30
