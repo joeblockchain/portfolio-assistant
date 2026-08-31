@@ -3,7 +3,7 @@
 Pipeline stages:
   1. Load and chunk the portfolio text file.
   2. Embed the chunks. Two backends are supported (see ``EMBEDDING_BACKEND``):
-       - ``local`` (default): sentence-transformers model running locally,
+       - ``local`` (default): fastembed model running locally,
          fully offline after the one-time model download.
        - ``api``: DeepSeek ``/embeddings`` endpoint (e.g. deepseek-v4-flash).
   3. Store the vectors in a *local* Qdrant instance (embedded mode).
@@ -145,7 +145,7 @@ class RAGPipeline:
         self.store = QdrantClient(path=str(self.config.qdrant_path))
         self.collection = self.config.collection_name
 
-        # Lazily-initialised local embedder (sentence-transformers).
+        # Lazily-initialised local embedder (fastembed).
         self._local_embedder: Any = None
 
     # ------------------------------------------------------------------
@@ -206,29 +206,28 @@ class RAGPipeline:
         return [item.embedding for item in response.data]
 
     def _embed_local(self, texts: list[str]) -> list[list[float]]:
-        """Embed locally with sentence-transformers.
-
-        The model is downloaded from Hugging Face on first use and then
-        cached locally, so subsequent runs work fully offline.
-        """
+        """Embed locally with fastembed (lightweight ONNX runtime)."""
         if not texts:
             return []
         if self._local_embedder is None:
             try:
-                from sentence_transformers import SentenceTransformer
-            except ImportError as exc:  # pragma: no cover - dependency check
+                from fastembed import TextEmbedding
+            except ImportError as exc:
                 raise ImportError(
-                    "sentence-transformers is not installed. Run: "
+                    "fastembed is not installed. Run: "
                     "pip install -r requirements.txt"
                 ) from exc
             logger.info(
                 "Loading local embedding model '%s' (first run downloads it)...",
                 self.config.embedding_model,
             )
-            self._local_embedder = SentenceTransformer(self.config.embedding_model)
-        vectors = self._local_embedder.encode(
-            texts, normalize_embeddings=True, batch_size=self.config.embed_batch_size
-        )
+            # fastembed expects "sentence-transformers/all-MiniLM-L6-v2" format
+            model_name = self.config.embedding_model
+            if not model_name.startswith("sentence-transformers/"):
+                model_name = f"sentence-transformers/{model_name}"
+            self._local_embedder = TextEmbedding(model_name=model_name)
+        # fastembed.embed() returns a generator; convert to list
+        vectors = list(self._local_embedder.embed(texts))
         return [vector.tolist() for vector in vectors]
 
     def _source_hash(self) -> str:
