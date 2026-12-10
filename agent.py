@@ -49,9 +49,15 @@ SYSTEM_PROMPT = (
     "language. Keep project names in their original English form only - never "
     "add Chinese translations, parentheses or any annotations.\n"
     "TOOL ROUTING RULES:\n"
-    "- To list or name all projects, call get_project_list. Output the names it "
-    'returns, one per line, in the exact "Project X: [name]" form, then end with '
+    "- If the user only wants the NAMES / a list of projects (e.g. 'what projects "
+    "do you have', 'list all projects'), call get_project_list. Output the names "
+    'it returns, one per line, in the exact "Project X: [name]" form, then end with '
     '"For more project details and links, please visit my Projects page."\n'
+    "- If the user wants an INTRODUCTION / DETAILS / DESCRIPTION of the projects "
+    "(e.g. 'introduce your projects', 'tell me about your projects', 'what did your "
+    "projects do'), call get_all_project_details. Summarise EACH project in English "
+    "with its tool, approach, outcome and contribution - do NOT just return the "
+    "project names.\n"
     "- For a single named project, call get_project_detail.\n"
     "- For skills, call get_skills and group by category. For education, call "
     "get_education. For resume/CV, call get_resume_guide and output its guide "

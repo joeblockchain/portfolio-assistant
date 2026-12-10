@@ -56,6 +56,7 @@ class ToolRegistry:
         self.pipeline = pipeline
         self._tools: dict[str, Callable[..., dict[str, Any]]] = {
             "get_project_list": self.get_project_list,
+            "get_all_project_details": self.get_all_project_details,
             "get_project_detail": self.get_project_detail,
             "get_skills": self.get_skills,
             "get_education": self.get_education,
@@ -69,6 +70,47 @@ class ToolRegistry:
         text = _section(_read_portfolio(self.config), "Projects")
         names = re.findall(r"^Project \d+:\s*(.+)$", text, flags=re.MULTILINE)
         projects = [name.strip() for name in names]
+        return {"projects": projects, "count": len(projects)}
+
+    def get_all_project_details(self) -> dict[str, Any]:
+        """Parse all six Section 4 projects into structured summaries.
+
+        Returns one dict per project with the keys name / tool / approach /
+        outcome / contribution. Fields absent in the source text are returned
+        as empty strings rather than omitted, so the shape stays uniform.
+        """
+        text = _section(_read_portfolio(self.config), "Projects")
+        blocks = re.split(r"(?=^Project \d+:\s*)", text, flags=re.MULTILINE)
+
+        def field(block: str, label: str) -> str:
+            m = re.search(r"^-\s*" + label + r":\s*(.*)$", block, flags=re.MULTILINE)
+            if not m:
+                return ""
+            value = m.group(1).strip()
+            # A field value may continue on following non "- Label:" lines.
+            tail_lines = block[m.end():].splitlines()
+            for line in tail_lines:
+                if re.match(r"^-\s*\w", line) or re.match(r"^Project \d+:", line):
+                    break
+                if line.strip():
+                    value += " " + line.strip()
+            return value.strip()
+
+        projects: list[dict[str, str]] = []
+        for block in blocks:
+            block = block.strip()
+            if not block.startswith("Project"):
+                continue
+            name = block.splitlines()[0].strip()
+            projects.append(
+                {
+                    "name": name,
+                    "tool": field(block, "Tool"),
+                    "approach": field(block, "Approach"),
+                    "outcome": field(block, "Outcome"),
+                    "contribution": field(block, "Contribution"),
+                }
+            )
         return {"projects": projects, "count": len(projects)}
 
     def get_project_detail(self, project_name: str) -> dict[str, Any]:
@@ -145,6 +187,21 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "Return the complete list of all project names from Joe's portfolio. "
                 "Use this whenever the user asks to list, show, enumerate, or name all "
                 "projects, or asks 'what projects has Joe done'. Returns project names only."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_all_project_details",
+            "description": (
+                "Call this tool whenever the user asks to introduce, describe, "
+                "explain or give details about the projects - e.g. 'introduce your "
+                "projects', 'tell me about your projects', 'what did your projects "
+                "do', 'describe your project work'. It returns every project with "
+                "its tool, approach, outcome and contribution. Use this instead of "
+                "get_project_list when the user wants substance, not just names."
             ),
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
