@@ -11,6 +11,7 @@ Interactive API docs are available at ``/docs``.
 """
 
 import logging
+import uuid
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -18,8 +19,9 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from agent import PortfolioAgent, build_agent
 from config import get_config
-from rag import RAGPipeline, build_pipeline
+from rag import build_pipeline
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -36,6 +38,9 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, description="Recruiter's question about the candidate.")
     top_k: Optional[int] = Field(
         None, ge=1, le=29, description="Number of context chunks to retrieve (optional)."
+    )
+    session_id: Optional[str] = Field(
+        None, description="Conversation id for multi-turn memory (optional)."
     )
 
 
@@ -55,6 +60,7 @@ class AskResponse(BaseModel):
     answer: str
     sources: list[Source]
     model: str
+    session_id: str
 
 
 class HealthResponse(BaseModel):
@@ -84,13 +90,16 @@ async def lifespan(app: FastAPI):
             "(via environment or a .env file)."
         )
 
-    app.state.pipeline = build_pipeline(config)
+    # Build the RAG index first (the agent's retrieve_portfolio tool reuses it).
+    pipeline = build_pipeline(config)
     try:
-        app.state.indexed_chunks = app.state.pipeline.index()
+        app.state.indexed_chunks = pipeline.index()
         logger.info("Index ready with %d chunks.", app.state.indexed_chunks)
     except Exception as exc:  # keep the server up; /ask surfaces the error
         logger.error("Failed to build the index at startup: %s", exc)
         app.state.indexed_chunks = 0
+    # Phase 1a: the /ask route now goes through the tool-calling agent.
+    app.state.agent = build_agent(config)
     yield
 
 
@@ -140,13 +149,16 @@ def health() -> HealthResponse:
 
 @app.post("/ask", response_model=AskResponse, summary="Answer a recruiter question")
 def ask(request: AskRequest) -> AskResponse:
-    """Retrieve relevant portfolio context and generate an answer."""
-    pipeline: RAGPipeline = getattr(app.state, "pipeline", None)
-    if pipeline is None:
-        raise HTTPException(status_code=503, detail="RAG pipeline is not initialized.")
+    """Answer via the tool-calling agent, with optional multi-turn memory."""
+    agent: PortfolioAgent = getattr(app.state, "agent", None)
+    if agent is None:
+        raise HTTPException(status_code=503, detail="Agent is not initialized.")
+
+    # Accept a client-supplied session id; otherwise start a new conversation.
+    session_id = request.session_id or str(uuid.uuid4())
 
     try:
-        result = pipeline.answer(request.question, top_k=request.top_k)
+        result = agent.answer(request.question, session_id=session_id)
     except ValueError as exc:
         # Expected errors (missing index, empty config, ...)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -162,6 +174,7 @@ def ask(request: AskRequest) -> AskResponse:
         answer=result["answer"],
         sources=[Source(**source) for source in result["sources"]],
         model=result["model"],
+        session_id=result["session_id"],
     )
 
 

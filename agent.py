@@ -1,0 +1,225 @@
+"""Tool-calling Agent with multi-turn memory and a bounded loop (Phase 1b).
+
+Design notes
+------------
+* Multi turn: one user question -> a loop of up to ``max_steps`` model calls.
+  Each iteration either emits ``tool_calls`` (execute tools, feed results back,
+  loop again) or produces the final answer (stop). Session history makes
+  follow-up questions like "what tool did you just use?" resolvable.
+* Routing is decided by the MODEL via DeepSeek function calling, NOT by the
+  keyword ``if/elif`` rules that used to live in ``rag.py``. There is no
+  ``"project" in question`` branch anywhere in this file.
+* The model call uses the OpenAI-compatible client already in the project,
+  with ``tools=TOOL_SCHEMAS`` and ``tool_choice="auto"``. DeepSeek accepts this
+  format as-is.
+* ``answer()`` returns a dict containing ``question / answer / sources / model /
+  session_id`` for ``/ask`` plus an internal ``tool_calls`` trace used only for
+  testing/observability; ``app.py`` does not expose the trace over HTTP.
+* ``tools.py`` is untouched: the tool layer is stable and reused as-is.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any, Optional
+
+from openai import OpenAI
+
+from config import Config, get_config
+from rag import build_pipeline
+from session import SessionStore, get_session_store
+from tools import TOOL_SCHEMAS, ToolRegistry
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_MAX_STEPS = 5
+
+# One identity + rules prompt. Unchanged from Phase 1a: the three *FORMAT_PROMPT
+# keyword patches and the question-type if/elif chain are deliberately gone.
+SYSTEM_PROMPT = (
+    "You are a professional assistant embedded in Joe's portfolio website. "
+    "Recruiters ask you questions about Joe's background, skills, education, "
+    "projects and work experience. You have a set of tools that read Joe's real "
+    "portfolio data. ALWAYS call the most relevant tool to obtain facts before "
+    "answering; do not answer portfolio facts from memory and never invent "
+    "details. If no tool can supply the requested information, say so clearly.\n"
+    "CRITICAL LANGUAGE RULE: You MUST respond in English ONLY, no matter what "
+    "language the question is written in. Never answer in Chinese or any other "
+    "language. Keep project names in their original English form only - never "
+    "add Chinese translations, parentheses or any annotations.\n"
+    "TOOL ROUTING RULES:\n"
+    "- To list or name all projects, call get_project_list. Output the names it "
+    'returns, one per line, in the exact "Project X: [name]" form, then end with '
+    '"For more project details and links, please visit my Projects page."\n'
+    "- For a single named project, call get_project_detail.\n"
+    "- For skills, call get_skills and group by category. For education, call "
+    "get_education. For resume/CV, call get_resume_guide and output its guide "
+    "sentence with NO link. For contact, call get_contact.\n"
+    "- For internship experience: first call retrieve_portfolio with a query "
+    "about internships. If the retrieved results contain specific internship "
+    "details (company, role, responsibilities, results), summarise them clearly "
+    "in English. If the retrieved results only contain a general statement "
+    "without details, then call get_resume_guide and output its guide sentence "
+    "with NO link.\n"
+    "- Use retrieve_portfolio only when no specific tool fits.\n"
+    "CONVERSATION CONTEXT:\n"
+    "- You are given the earlier turns of THIS conversation as message history. "
+    "If a question refers to something said or done earlier (e.g. 'what tool did "
+    "you use?', 'which one', 'that project'), answer from that history. For such "
+    "meta questions about the conversation itself, you may answer directly "
+    "without calling a tool."
+)
+
+
+def _tool_calls_to_list(calls: Any) -> list[dict]:
+    """Normalise SDK / fake tool_call objects into plain JSON-serialisable dicts."""
+    out: list[dict] = []
+    for call in calls:
+        out.append(
+            {
+                "id": getattr(call, "id", None),
+                "type": getattr(call, "type", "function") or "function",
+                "function": {
+                    "name": call.function.name,
+                    "arguments": call.function.arguments or "{}",
+                },
+            }
+        )
+    return out
+
+
+class PortfolioAgent:
+    """Tool-calling agent with session memory and an injectable LLM (for tests)."""
+
+    def __init__(
+        self,
+        config: Optional[Config] = None,
+        llm: Any = None,
+        registry: Optional[ToolRegistry] = None,
+        store: Optional[SessionStore] = None,
+        max_steps: int = DEFAULT_MAX_STEPS,
+    ) -> None:
+        self.config = config or get_config()
+        if not self.config.deepseek_api_key:
+            raise ValueError(
+                "DEEPSEEK_API_KEY is not set. Provide it via the environment "
+                "or a .env file next to config.py."
+            )
+        # `llm` is injectable so tests can supply a fake client.
+        self.llm = llm or OpenAI(
+            api_key=self.config.deepseek_api_key,
+            base_url=self.config.deepseek_base_url,
+            timeout=self.config.request_timeout,
+        )
+        self.registry = registry or ToolRegistry(
+            config=self.config, pipeline=build_pipeline(self.config)
+        )
+        self.store = store or get_session_store()
+        self.max_steps = max_steps
+
+    def answer(self, question: str, session_id: Optional[str] = None) -> dict[str, Any]:
+        """Run one bounded tool-calling loop and return the final answer + trace."""
+        history = self.store.get(session_id)
+        messages: list[dict[str, Any]] = (
+            [{"role": "system", "content": SYSTEM_PROMPT}]
+            + history
+            + [{"role": "user", "content": question}]
+        )
+
+        tool_calls_trace: list[dict[str, Any]] = []
+        answer_text = ""
+        steps_used = 0
+
+        for step in range(self.max_steps):
+            steps_used = step + 1
+            response = self.llm.chat.completions.create(
+                model=self.config.chat_model,
+                messages=messages,
+                tools=TOOL_SCHEMAS,
+                tool_choice="auto",
+                temperature=0.3,
+            )
+            assistant_msg = response.choices[0].message
+            calls = getattr(assistant_msg, "tool_calls", None)
+
+            if calls:
+                # Append the assistant's tool-call message (as a plain dict so
+                # it can be stored in the session and replayed next turn), then
+                # one tool result message per call (OpenAI protocol).
+                messages.append(
+                    {
+                        "role": "assistant",
+                        "content": getattr(assistant_msg, "content", None),
+                        "tool_calls": _tool_calls_to_list(calls),
+                    }
+                )
+                for call in calls:
+                    name = call.function.name
+                    raw_args = call.function.arguments or "{}"
+                    try:
+                        arguments = json.loads(raw_args)
+                    except json.JSONDecodeError:
+                        arguments = {}
+                    result = self.registry.execute(name, arguments)
+                    tool_calls_trace.append(
+                        {"name": name, "arguments": arguments, "result": result}
+                    )
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": getattr(call, "id", None),
+                            "content": json.dumps(result, ensure_ascii=False),
+                        }
+                    )
+                # Loop again: the model decides whether another tool is needed.
+                continue
+
+            # No tool call -> this is the final answer.
+            answer_text = (getattr(assistant_msg, "content", None) or "").strip()
+            messages.append({"role": "assistant", "content": answer_text})
+            break
+
+        if not answer_text:
+            # max_steps exhausted while the model kept calling tools: force a
+            # final answer with no tools so the loop always terminates cleanly.
+            final = self.llm.chat.completions.create(
+                model=self.config.chat_model,
+                messages=messages,
+                temperature=0.3,
+            )
+            answer_text = (getattr(final.choices[0].message, "content", None) or "").strip()
+            messages.append({"role": "assistant", "content": answer_text})
+            steps_used += 1
+
+        # Persist this conversation turn: everything except the system prompt.
+        self.store.set(session_id, messages[1:])
+
+        logger.info(
+            "[Agent] session=%s question=%r steps=%d tools_called=%s",
+            session_id,
+            question,
+            steps_used,
+            [c["name"] for c in tool_calls_trace],
+        )
+
+        return {
+            "question": question,
+            "answer": answer_text,
+            "sources": [],
+            "model": self.config.chat_model,
+            "session_id": session_id,
+            "tool_calls": tool_calls_trace,  # internal only, not sent over HTTP
+            "steps_used": steps_used,
+        }
+
+
+# Module-level factory (mirrors rag.build_pipeline) so app.py can share one agent.
+_agent: Optional[PortfolioAgent] = None
+
+
+def build_agent(config: Optional[Config] = None) -> PortfolioAgent:
+    global _agent
+    if _agent is None:
+        _agent = PortfolioAgent(config=config)
+    return _agent

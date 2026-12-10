@@ -100,9 +100,15 @@ Education:
 Core Skills: 
 - LLM API Integration，Workflow Design，Prompt Engineering，Agent Development，RAG，Vibe Coding.
 
-Key Experience: 
-- 4 internship experiences across cross-border e-commerce, TikTok operations, banking sectors, and finance sssistant.
-- For detailed internship descriptions, please refer to my full resume (link provided below)
+Internship Experience:
+- Cross-border E-commerce Operations Intern, Quanzhou Taiwanese Investors Zone Aochuang E-commerce Co., Ltd., 2025.07 - 2025.08  
+  - Independently managed product listing and SEO optimisation for a new store; improved organic traffic and conversion through keyword research and A/B testing; achieved initial-stage turnover of over RMB 30,000.
+- TikTok Content Operations Intern, Quanzhou Hongwen Technology Co., Ltd, 2024.07 - 2024.08  
+  - Planned and optimised short-video content; conducted A/B testing on titles, covers and copy; systematised content testing, publishing and data review into an SOP.
+- Bank Intern, China Construction Bank, 2023.07 - 2023.08  
+  - Conducted client interviews, assessed needs and recommended banking products; coordinated with relationship managers for follow-up; ranked first among interns in new customer acquisition for three consecutive weeks.
+- Finance Assistant Intern, Fujian Shengze Construction Engineering Co., Ltd, 2022.07 - 2022.08  
+  - Reviewed original vouchers and bank documents; verified invoice compliance; maintained electronic archives and information records.
 
 For the full resume, please click the link below:
 - Resume: https://drive.google.com/file/d/1xKzgN5JvDWELsWwTRG2gzFR3jGFMd658/view?usp=sharing

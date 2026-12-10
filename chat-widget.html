@@ -17,16 +17,13 @@
       entire content of this file (or host it and embed the URL).
 
   IMPORTANT DEPLOYMENT NOTES:
-    1. The default API_BASE_URL points to a LOCAL backend
-       (http://127.0.0.1:8000). This only works in YOUR browser while the
-       backend is running on the same machine.
+    1. The default API_BASE_URL points to the deployed backend
+       (https://portfolio-assistant-tueb.onrender.com). Change it only if
+       you host the backend somewhere else.
     2. Google Sites is served over HTTPS. Browsers block "mixed content",
        so visitors will NOT be able to call a plain http:// URL from an
-       https:// page (http://127.0.0.1 is blocked for visitors entirely).
-    3. For a public deployment, host the backend on a server reachable
-       over HTTPS (e.g. via a reverse proxy or a tunnel) and change
-       API_BASE_URL below to that public HTTPS URL.
-    4. The backend must run with --host 0.0.0.0 to accept remote requests.
+       https:// page - the backend must be reachable over HTTPS.
+    3. The backend must run with --host 0.0.0.0 to accept remote requests.
 
   LICENSE: free to use with the Portfolio RAG Assistant backend.
   ============================================================================
@@ -410,7 +407,7 @@
   /* ================================================================== */
   /* CONFIG - change API_BASE_URL for production (see header notes)     */
   /* ================================================================== */
-  var API_BASE_URL   = 'http://127.0.0.1:8000';   // FastAPI backend base URL
+  var API_BASE_URL   = 'https://portfolio-assistant-tueb.onrender.com'; // FastAPI backend base URL
   var ASK_ENDPOINT   = API_BASE_URL + '/ask';      // POST {question}
   var HEALTH_ENDPOINT = API_BASE_URL + '/health';  // GET  - connectivity probe
   var REQUEST_TIMEOUT_MS = 120000;                 // DeepSeek answers can take ~60s
@@ -450,6 +447,31 @@
     var d = new Date();
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Session id (persisted in localStorage for multi-turn memory)       */
+  /* ------------------------------------------------------------------ */
+  var SESSION_KEY = 'pwa_session_id';
+
+  function getSessionId() {
+    try {
+      var sid = localStorage.getItem(SESSION_KEY);
+      if (!sid) {
+        sid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ('s-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+        localStorage.setItem(SESSION_KEY, sid);
+      }
+      return sid;
+    } catch (e) {
+      return null;  // localStorage unavailable -> let the backend generate one
+    }
+  }
+
+  function setSessionId(sid) {
+    if (!sid) { return; }
+    try { localStorage.setItem(SESSION_KEY, sid); } catch (e) {}
   }
 
   /* ------------------------------------------------------------------ */
@@ -617,7 +639,7 @@
     fetch(ASK_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: question }),
+      body: JSON.stringify({ question: question, session_id: getSessionId() }),
       signal: controller.signal
     })
       .then(function (res) {
@@ -629,6 +651,7 @@
         return res.json();
       })
       .then(function (data) {
+        if (data && data.session_id) { setSessionId(data.session_id); }
         appendBotMessage(renderMarkdown(data.answer || '(no answer)'));
       })
       .catch(function (err) {
@@ -667,6 +690,7 @@
     win.classList.add('open');
     if (!openedOnce) {
       openedOnce = true;
+      getSessionId();
       showWelcome();
       probeBackend();
     }
