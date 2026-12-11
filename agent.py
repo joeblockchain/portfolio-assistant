@@ -66,6 +66,11 @@ SYSTEM_PROMPT = (
     "then give a concise overview covering four parts: education, key skills, "
     "representative projects, and internship experience. Keep each part to 1–2 "
     "sentences; do not list every project or every internship detail.\n"
+    "- When giving a general introduction or overview of Joe, describe internship "
+    "experience by domain only (e.g. cross-border e-commerce, TikTok content "
+    "operations, banking, finance). Do not include specific performance figures "
+    "such as turnover, GMV or ranking in the overview; those belong in detailed "
+    "internship answers when the user asks specifically about internships.\n"
     "- If the user only wants the NAMES / a list of projects (e.g. 'what projects "
     "do you have', 'list all projects'), call get_project_list. Output the names "
     'it returns, one per line, in the exact "Project X: [name]" form, then end with '
